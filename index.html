@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="中華郵政國內掛號與包裹快速追蹤查詢網站，支援單筆與多筆一次合併查詢、批次紀錄管理，底層採用 AfterShip 物流追蹤服務。" />
+  <title>中華郵政包裹追蹤查詢</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b6e4f'/%3E%3Cpath d='M16 23l16-8 16 8v18l-16 8-16-8V23z' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M16 23l16 8 16-8M32 31v18' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">中華郵政包裹查詢</h1>
+          <p class="brand-subtitle">國內掛號 · 包裹 · 支援一次合併查詢多筆郵件</p>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <span class="powered-pill" title="查詢核心採用 AfterShip 物流追蹤服務，單次公開頁面支援最多 20 筆同時查詢">
+          <span class="dot" aria-hidden="true"></span>
+          AfterShip 查詢核心
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 主查詢卡片（同時支援單筆與多筆一次查詢） -->
+    <section class="card query-card" aria-labelledby="query-heading">
+      <div class="card-head">
+        <div>
+          <h2 id="query-heading" class="section-title">輸入郵件編號（支援單筆或多筆一次查）</h2>
+          <p class="section-desc">
+            每行輸入一筆單號，或以逗號分隔；單號後方可加空格填寫備註。單次可於 AfterShip 同時查詢最多 <strong>20 筆</strong>。
+          </p>
+        </div>
+        <div class="detected-pill" id="detected-pill" hidden>
+          已偵測 <strong id="detected-count">0</strong> 筆
+        </div>
+      </div>
+
+      <form id="query-form" class="query-form" novalidate>
+        <div class="field-group">
+          <div class="label-row">
+            <label for="tracking-input" class="field-label">
+              郵件號碼清單 <span class="required-mark">*</span>
+            </label>
+            <div class="sample-links">
+              <button type="button" id="fill-single-sample-btn" class="inline-link-btn">填入單筆範例</button>
+              <span class="divider-dot" aria-hidden="true">·</span>
+              <button type="button" id="fill-multi-sample-btn" class="inline-link-btn">填入多筆範例</button>
+              <span class="divider-dot" id="clear-input-dot" aria-hidden="true" hidden>·</span>
+              <button type="button" id="clear-input-btn" class="inline-link-btn" hidden>清空輸入</button>
+            </div>
+          </div>
+
+          <textarea
+            id="tracking-input"
+            name="trackingNumbers"
+            class="text-input textarea-input mono-input"
+            rows="4"
+            placeholder="單筆或多筆貼上皆可，例如：&#10;01144690700078 範例掛號&#10;01144690700079, 王小明&#10;或直接貼上：01144690700078, 01144690700079"
+            spellcheck="false"
+          ></textarea>
+
+          <p id="tracking-hint" class="field-hint">
+            會自動過濾空白、連字號與重複單號；按 <code>Ctrl + Enter</code> 可快速送出查詢。
+          </p>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-lg" id="track-submit-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <span id="track-submit-label">立即查詢進度</span>
+          </button>
+
+          <button type="button" class="btn btn-secondary" id="save-only-btn">
+            僅加入清單
+          </button>
+
+          <button type="button" class="btn btn-ghost" id="copy-share-btn" title="複製帶有這些單號的本站分享連結">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            複製查詢連結
+          </button>
+        </div>
+
+        <!-- 超過 20 筆時顯示自動分批按鈕 -->
+        <div id="chunk-bar" class="chunk-bar" hidden>
+          <div class="chunk-text">
+            <strong>超過單次 20 筆上限：</strong>AfterShip 公開頁每次最多同時顯示 20 筆，已自動為您分組，點擊各組即可開啟：
+          </div>
+          <div id="chunk-links" class="chunk-links"></div>
+        </div>
+
+        <!-- 即時預覽連結列 -->
+        <div id="preview-bar" class="preview-bar" hidden>
+          <div class="preview-info">
+            <span class="preview-badge" id="preview-badge">AfterShip 查詢目標</span>
+            <code id="preview-url" class="preview-url"></code>
+          </div>
+          <a id="preview-open-link" class="preview-link" href="#" target="_blank" rel="noopener noreferrer">
+            新分頁開啟 ↗
+          </a>
+        </div>
+      </form>
+    </section>
+
+    <!-- 追蹤紀錄清單（支援勾選多筆一次查詢） -->
+    <section class="card history-card" aria-labelledby="history-heading">
+      <div class="history-top">
+        <div class="history-title-wrap">
+          <h2 id="history-heading" class="section-title">追蹤清單與紀錄</h2>
+          <span id="total-count-badge" class="count-badge">0 筆</span>
+        </div>
+
+        <div class="history-tools">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              id="filter-search"
+              class="search-input"
+              placeholder="搜尋單號或備註..."
+              aria-label="搜尋單號或備註"
+            />
+          </div>
+
+          <div class="io-actions">
+            <button type="button" id="export-csv-btn" class="btn btn-sm btn-ghost" title="匯出清單為 CSV 檔案">
+              匯出 CSV
+            </button>
+            <button type="button" id="clear-all-btn" class="btn btn-sm btn-danger-ghost" title="清除全部追蹤紀錄">
+              清空紀錄
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 狀態篩選列與批次查詢列 -->
+      <div class="list-toolbar">
+        <div class="filter-chips" role="group" aria-label="依狀態篩選">
+          <button type="button" class="chip is-active" data-filter="all">全部</button>
+          <button type="button" class="chip" data-filter="transit">運送中</button>
+          <button type="button" class="chip" data-filter="pending">待查／備忘</button>
+          <button type="button" class="chip" data-filter="delivered">已簽收</button>
+        </div>
+
+        <div id="batch-select-bar" class="batch-select-bar" hidden>
+          <label class="select-all-label">
+            <input type="checkbox" id="select-all-checkbox" />
+            <span>全選目前顯示</span>
+          </label>
+
+          <button type="button" id="batch-track-selected-btn" class="btn btn-sm btn-primary">
+            一次查詢目前清單 ↗
+          </button>
+
+          <button type="button" id="batch-delete-selected-btn" class="btn btn-sm btn-danger-ghost" hidden>
+            刪除已選
+          </button>
+        </div>
+      </div>
+
+      <!-- 清單容器 -->
+      <div id="tracking-list" class="tracking-list" aria-live="polite"></div>
+
+      <!-- 空狀態 -->
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+        </div>
+        <h3 class="empty-title">目前沒有追蹤紀錄</h3>
+        <p class="empty-desc">在上方輸入一筆或多筆中華郵政國內掛號／包裹號碼，即可一次查詢並保存在本機清單中。</p>
+      </div>
+    </section>
+
+    <!-- 使用小提示 -->
+    <section class="info-strip" aria-label="常見說明">
+      <div class="info-item">
+        <h3>多筆一次合併查詢</h3>
+        <p>背後透過 AfterShip 的 <code>?t=單號1,單號2&amp;c=chunghwa-post-demestic</code> 機制，單頁一次查最多 20 筆，超過會自動分組。</p>
+      </div>
+      <div class="info-item">
+        <h3>網址直接帶入單號</h3>
+        <p>於本站網址後方加上 <code>?t=單號1,單號2</code> 即可一次帶入多筆查詢，方便傳給買家或同事直接查件。</p>
+      </div>
+      <div class="info-item">
+        <h3>隱私與本機儲存</h3>
+        <p>您的追蹤紀錄與備註僅儲存於目前裝置的瀏覽器本機空間，不會上傳至任何第三方伺服器。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>中華郵政國內包裹查詢工具</span>
+      <span>查詢服務由 <a href="https://www.aftership.com/track" target="_blank" rel="noopener noreferrer">AfterShip</a> 提供</span>
+    </div>
+  </footer>
+
+  <!-- 編輯備註對話框 -->
+  <dialog id="edit-dialog" class="modal-dialog" aria-labelledby="edit-dialog-title">
+    <form method="dialog" id="edit-form" class="modal-content">
+      <div class="modal-head">
+        <h3 id="edit-dialog-title">編輯包裹資訊</h3>
+        <button type="button" class="icon-close-btn" id="edit-close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <label class="field-label">郵件號碼</label>
+          <input type="text" id="edit-tracking-display" class="text-input mono-input" readonly />
+        </div>
+        <div class="field-group">
+          <label for="edit-note-input" class="field-label">備註名稱</label>
+          <input type="text" id="edit-note-input" class="text-input" maxlength="60" placeholder="輸入收件人或物品名稱" />
+        </div>
+        <div class="field-group">
+          <label for="edit-status-select" class="field-label">管理狀態</label>
+          <select id="edit-status-select" class="text-input">
+            <option value="transit">運送中</option>
+            <option value="pending">待查／備忘</option>
+            <option value="delivered">已簽收</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="edit-cancel-btn">取消</button>
+        <button type="submit" class="btn btn-primary">儲存變更</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 通知吐司 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
